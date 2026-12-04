@@ -26718,15 +26718,33 @@ function allSubjects(){
   return [...set].sort((a,b) => subjIdx(a)-subjIdx(b) || a.localeCompare(b));
 }
 function yearsOf(subject){ return [...new Set(bank.filter(q=>q.subject===subject).map(q=>q.year))].sort((a,b)=>b-a); }
-const PACK_IMGS = {}; const packState = {};
+const PACK_IMGS = {}; const packState = {}; const packProg = {};
+const PACK_SIZE = {"adlaw_2016": 763636, "adlaw_2017": 704664, "adlaw_2018": 871412, "adlaw_2019": 1209076, "adlaw_2020": 759896, "adlaw_2021": 884413, "adlaw_2022": 968733, "adlaw_2023": 1381737, "adlaw_2024": 1244625, "adlaw_2025": 1602993, "adlaw_2026": 1440877, "const_2016": 844772, "const_2017": 920052, "const_2018": 944804, "const_2019": 1151416, "const_2020": 967576, "const_2021": 1122841, "const_2022": 1137669, "const_2023": 1573569, "const_2024": 1657337, "const_2025": 1419089, "const_2026": 1331481, "data_2021": 1587180, "data_2022": 1488740, "data_2023": 1604644, "data_2024": 1672804, "data_2025": 1750368, "data_2026": 1623464, "lang_2021": 2355548, "lang_2022": 2361528, "lang_2023": 2926164, "lang_2024": 2897480, "lang_2025": 2750068, "lang_2026": 2851268, "local_2016": 468524, "local_2017": 442572, "local_2018": 403744, "local_2019": 387464, "local_2020": 407876, "local_2021": 500096, "local_2022": 476064, "local_2023": 697920, "local_2024": 697388, "local_2025": 657628, "local_2026": 685488, "pubad_2016": 427448, "pubad_2017": 461588, "pubad_2018": 460476, "pubad_2019": 604404, "pubad_2020": 466912, "pubad_2021": 451769, "pubad_2022": 618817, "pubad_2023": 719653, "pubad_2024": 619209, "pubad_2025": 588861, "pubad_2026": 573377, "situ_2021": 1607044, "situ_2022": 1449328, "situ_2023": 1931064, "situ_2024": 1753260, "situ_2025": 1789036, "situ_2026": 1823300};
 function __imgPack(o){ Object.assign(PACK_IMGS, o); }
-function ensurePack(code){ if (packState[code]) return packState[code];
-  return packState[code] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "packs/" + code + ".js?v=2026-12-05d";
-    s.onload = res; s.onerror = () => { delete packState[code]; rej(); }; document.head.appendChild(s); }); }
+function packToast(){ let el = document.getElementById("packToast");
+  const busy = Object.keys(packProg).filter(k => packProg[k].show);
+  if (!busy.length){ if (el) el.remove(); return; }
+  if (!el){ el = document.createElement("div"); el.id = "packToast"; el.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;background:#1f3d2c;color:#fff;border-radius:12px;padding:10px 16px;font:700 13px/1.5 sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center;min-width:240px"; document.body.appendChild(el); }
+  const k = busy[0], p = packProg[k], tot = PACK_SIZE[k] || 1, pct = Math.min(99, Math.round(p.got / tot * 100));
+  el.innerHTML = `문제 이미지 받는 중… ${pct}%<br><span style="font-weight:600;opacity:.8;font-size:11.5px">${(p.got/1e6).toFixed(1)} / ${(tot/1e6).toFixed(1)}MB · 처음 한 번만 받고 이후엔 바로 열립니다</span><div style="height:4px;background:rgba(255,255,255,.2);border-radius:4px;margin-top:6px"><i style="display:block;height:4px;border-radius:4px;background:#8fd3a8;width:${pct}%"></i></div>`; }
+function ensurePack(code, show){ if (show && packProg[code]) { packProg[code].show = true; packToast(); }
+  if (packState[code]) return packState[code];
+  packProg[code] = {got: 0, show: !!show}; packToast();
+  return packState[code] = (async () => {
+    try { const r = await fetch("packs/" + code + ".js"); if (!r.ok) throw new Error(r.status);
+      let txt;
+      if (r.body && r.body.getReader){ const rd = r.body.getReader(), parts = []; let got = 0;
+        for (;;){ const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; packProg[code].got = got; if (packProg[code].show) packToast(); }
+        txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer()); } else txt = await r.text();
+      __imgPack(JSON.parse(txt.slice(txt.indexOf("(") + 1, txt.lastIndexOf(")"))));
+    } catch(e){ delete packState[code]; delete packProg[code]; packToast(); setStatus && setStatus("문제 이미지를 받지 못했습니다. 인터넷 연결을 확인하세요."); throw e; }
+    delete packProg[code]; packToast(); })(); }
+function packOf(p){ return p.slice(4).split("_").slice(0,2).join("_"); }
 function imgSrc(q){ if (BUILTIN_IMAGES[q.id]) return BUILTIN_IMAGES[q.id];
-  const p = q.image || ""; if (!p.startsWith("img/")) return p; if (PACK_IMGS[p]) return PACK_IMGS[p];
-  const code = p.slice(4).split("_").slice(0,2).join("_");
-  ensurePack(code).then(() => { const c = curQ(); if (c && c.image === p) renderQuestion(); }).catch(() => {});
+  const p = q.image || ""; if (!p.startsWith("img/")) return p;
+  try { const nx = session && byId.get(session.ids[session.idx+1]); if (nx && nx.image && nx.image.startsWith("img/") && !PACK_IMGS[nx.image]) ensurePack(packOf(nx.image)); } catch(e){}
+  if (PACK_IMGS[p]) return PACK_IMGS[p];
+  ensurePack(packOf(p), true).then(() => { const c = curQ(); if (c && c.image === p) renderQuestion(); }).catch(() => {});
   return "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='160'%3E%3Crect width='100%25' height='100%25' fill='%23f4f8f5'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' font-size='22' fill='%23607060'%3E문제 이미지를 불러오는 중…%3C/text%3E%3C/svg%3E"; }
 function hasAnswer(q){ return q.answer && q.answer.length > 0; }
 function isCorrect(q, pick){ return hasAnswer(q) && q.answer.includes(pick); }
