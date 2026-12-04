@@ -171,12 +171,13 @@ dialog::backdrop{background:rgba(20,30,25,.45)}
 @media (max-width: 1100px){
   .main{grid-template-columns:minmax(0,1fr)}
   .side{position:static;order:0}
-  body.running header.top, body.running #ctrlCard{display:none}
-  body.running .wrap{padding-top:10px;padding-bottom:150px}
+  body.insession header.top, body.insession #ctrlCard{display:none !important}
+  body.insession .wrap{padding-top:10px;padding-bottom:150px}
   body.running #omrCard .omr, body.running #omrCard .prog, body.running #omrCard .timebar{display:none}
-  body.running #paletteCard{display:none}
-  body.running.showPal #paletteCard{display:block;position:fixed;left:8px;right:8px;bottom:calc(118px + env(safe-area-inset-bottom));max-height:55vh;overflow:auto;z-index:41;box-shadow:0 -6px 30px rgba(20,50,35,.25)}
-  body.running #mbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.97);border-top:1px solid #d6e4da;box-shadow:0 -4px 18px rgba(20,50,35,.12);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  body.insession #paletteCard{display:none}
+  body:not(.insession) #omrCard, body:not(.insession) #paletteCard{display:none}
+  body.insession.showPal #paletteCard{display:block;position:fixed;left:8px;right:8px;bottom:calc(118px + env(safe-area-inset-bottom));max-height:55vh;overflow:auto;z-index:41;box-shadow:0 -6px 30px rgba(20,50,35,.25)}
+  body.insession #mbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.97);border-top:1px solid #d6e4da;box-shadow:0 -4px 18px rgba(20,50,35,.12);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
   #mbar .mrow{display:flex;gap:6px;max-width:760px;margin:0 auto}
   #mbar .mrow button{flex:1;height:50px;border-radius:12px;border:1.5px solid #cfe0d3;background:#fff;font-size:22px;font-weight:800;color:#1f3d2c;padding:0}
   #mbar .mrow button.nv{flex:0 0 48px;font-size:18px;background:#eef5f0;border-color:#eef5f0}
@@ -190,6 +191,30 @@ dialog::backdrop{background:rgba(20,30,25,.45)}
   #mbar .mrow2 button.stop{color:#b42318;border-color:#f0c4c0}
   #mbar .mtimer{font-variant-numeric:tabular-nums;font-size:15px;font-weight:800;color:#1f3d2c}
   #mbar .mtimer.warn{color:#b26b00}#mbar .mtimer.danger{color:#b42318}
+}
+@media (hover: none){ .placeholder .small{display:none} }
+@media (max-width: 700px){
+  header.top{display:block !important;padding:14px 16px}
+  header.top h1{font-size:20px;line-height:1.3;margin:0}
+  header.top h1 small{display:block;margin-top:4px;font-size:12px !important}
+  header.top .levelBox{display:flex !important;align-items:center;gap:6px;margin:10px 0 0 !important;flex-wrap:wrap}
+  header.top .levelBox select{flex:1;min-width:0}
+  header.top .hdrRight{align-items:flex-start !important;margin-top:10px}
+  header.top > .btn{padding:7px 12px;font-size:13px;margin-top:8px}
+  header.top .sum{display:block;margin-top:8px;font-size:12px}
+  header.top .sp{display:none}
+  .lockPop{left:auto;right:-10px;min-width:0;width:min(92vw,370px)}
+  #ctrlCard{padding:12px}
+  #ctrlCard .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+  #ctrlCard .tabs .grp{grid-column:1/-1;justify-self:start}
+  #ctrlCard .tabs .tab{width:100%;margin:0;padding:8px 6px}
+  #ctrlCard .tabs select.tabLvl{width:100%;margin:0;height:100%}
+  #ctrlCard .row{display:grid;grid-template-columns:1fr;gap:8px}
+  #ctrlCard .row > span{display:flex;align-items:center;gap:8px}
+  #ctrlCard .row > span select{flex:1;min-width:0}
+  #ctrlCard .seg{display:flex;width:100%}#ctrlCard .seg button{flex:1;padding:9px 4px}
+  #ctrlCard .runBtns{justify-content:flex-end}
+  .placeholder{padding:28px 14px;font-size:14px}
 }
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
@@ -26696,7 +26721,7 @@ function yearsOf(subject){ return [...new Set(bank.filter(q=>q.subject===subject
 const PACK_IMGS = {}; const packState = {};
 function __imgPack(o){ Object.assign(PACK_IMGS, o); }
 function ensurePack(code){ if (packState[code]) return packState[code];
-  return packState[code] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "packs/" + code + ".js?v=2026-12-05a";
+  return packState[code] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "packs/" + code + ".js?v=2026-12-05b";
     s.onload = res; s.onerror = () => { delete packState[code]; rej(); }; document.head.appendChild(s); }); }
 function imgSrc(q){ if (BUILTIN_IMAGES[q.id]) return BUILTIN_IMAGES[q.id];
   const p = q.image || ""; if (!p.startsWith("img/")) return p; if (PACK_IMGS[p]) return PACK_IMGS[p];
@@ -26932,6 +26957,7 @@ function renderPaused(){
     <div class="small" style="margin-top:10px"><span class="kbd">Space</span> 로도 일시정지/재개할 수 있습니다.</div></div>`;
 }
 function renderIdle(){
+  document.body.classList.remove("insession","showPal"); if ($("mbar")) $("mbar").innerHTML = "";
   $("viewer").innerHTML = `<div class="placeholder"><b>과목</b>을 고르고 <b>과년도 기출</b>(연도별 1~25번 순서) 또는 <b>믹스</b>(1차 PSAT 21–26 · 2차 전공 16–26 연도 섞어 무작위)를 선택한 뒤 <b>시작</b>을 누르세요.<br><br>
   <span class="small">단축키: <span class="kbd">1</span>~<span class="kbd">5</span> 답 선택 · <span class="kbd">←</span>/<span class="kbd">→</span> 이전/다음 · <span class="kbd">+</span>/<span class="kbd">-</span> 확대/축소 · <span class="kbd">P</span> 필기 켜기/끄기 · <span class="kbd">Space</span> 일시정지</span></div>`;
   $("omrCard").innerHTML = `<div class="small">시작하면 이곳에 답안 버튼(OMR)이 나타납니다.</div>`;
@@ -27148,13 +27174,16 @@ function renderMbar(){
     row1 = `<div class="mrow"><button onclick="resumeSession()" style="font-size:16px">▶ 이어서 풀기</button></div>`;
   }
   const running = !session.finished;
+  document.body.classList.add("insession");
   bar.innerHTML = row1 + `<div class="mrow2"><span>${session.view==="question"?`${session.idx+1}/${total}`:"결과"}</span>
-    <span class="mtimer ${timerLevel()}" id="mTimer">${timerText()}</span>
+    ${running ? `<span class="mtimer ${timerLevel()}" id="mTimer">${timerText()}</span>` : ""}
     ${running ? `<button onclick="togglePause()">${session.paused?"▶ 재개":"⏸"}</button>` : ""}
     <span class="msp"></span>
     <button onclick="document.body.classList.toggle('showPal')">번호표</button>
-    ${running ? `<button onclick="finish()">${session.grade==="exam"?"제출":"결과"}</button><button class="stop" onclick="stopSession()">종료</button>` : `<button onclick="session.view='result';renderSession()">결과 보기</button><button onclick="endView()">닫기</button>`}</div>`;
+    ${running ? `<button onclick="finish()">제출·채점</button><button class="stop" onclick="stopSession()">종료</button>`
+      : `${session.view==="question" ? `<button onclick="session.view='result';saveSession();renderSession()">결과 보기</button>` : `<button onclick="backToQuestions()">문제 보기</button>`}<button onclick="endView()">처음으로</button>`}</div>`;
 }
+function backToQuestions(){ if (!session) return; session.view = "question"; saveSession(); renderSession(); if (window.innerWidth <= 1100) window.scrollTo({top:0}); }
 function endView(){ document.body.classList.remove("showPal"); session = null; try{ localStorage.removeItem(LS.session); }catch(e){} renderIdle(); renderControls(); }
 
 function renderPalette(){
@@ -27192,6 +27221,7 @@ function renderResult(){
     <div class="small">오답 ${sc.bad} · 미응답 ${sc.none}${sc.noKey?` · 정답 미입력 ${sc.noKey}(채점 제외)`:""} · 행을 누르면 해당 문항 해설 화면으로 이동</div>
     <div class="row" style="margin-top:12px">
       <button class="btn" onclick="retryWrong()" ${wrongIds.length?"":"disabled"}>틀린 문항만 다시 (${wrongIds.length})</button>
+      <button class="btn ghost" onclick="backToQuestions()">📄 문제로 돌아가기</button>
       <button class="btn ghost" onclick="startSession()">같은 설정으로 새로 풀기</button>
     </div>
     <table><thead><tr><th>#</th><th>문항</th><th>내 답</th><th>정답</th><th>결과</th><th>메모</th></tr></thead><tbody>${rows}</tbody></table>
