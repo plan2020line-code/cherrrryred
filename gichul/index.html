@@ -26721,7 +26721,7 @@ function yearsOf(subject){ return [...new Set(bank.filter(q=>q.subject===subject
 const PACK_IMGS = {}; const packState = {};
 function __imgPack(o){ Object.assign(PACK_IMGS, o); }
 function ensurePack(code){ if (packState[code]) return packState[code];
-  return packState[code] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "packs/" + code + ".js?v=2026-12-05b";
+  return packState[code] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "packs/" + code + ".js?v=2026-12-05d";
     s.onload = res; s.onerror = () => { delete packState[code]; rej(); }; document.head.appendChild(s); }); }
 function imgSrc(q){ if (BUILTIN_IMAGES[q.id]) return BUILTIN_IMAGES[q.id];
   const p = q.image || ""; if (!p.startsWith("img/")) return p; if (PACK_IMGS[p]) return PACK_IMGS[p];
