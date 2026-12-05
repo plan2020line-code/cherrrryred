@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f6f4f">
+<title>지텔프 모의고사</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{
+  --bg:#f4f8f5; --card:#fff; --ink:#1d2433; --sub:#5b6475; --line:#e2e5ea;
+  --pri:#2f6f4f; --pri2:#e6f2ea; --ok:#1a8a4a; --okbg:#e6f5ec; --ng:#c8372d; --ngbg:#fbeae8;
+  --warn:#b7791f; --hi:#fff6d6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.55}
+button{font:inherit;cursor:pointer}
+.hidden{display:none!important}
+header.top{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:max(10px,env(safe-area-inset-top))}
+header.top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.3px}
+header.top .sp{flex:1}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;background:rgba(255,255,255,.15);padding:4px 12px;border-radius:8px}
+.timer.low{background:#c8372d}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:8px}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.5);color:#fff}
+.btn.sm{padding:5px 10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+
+/* home */
+.hero{background:var(--card);border-radius:14px;padding:20px;border:1px solid var(--line);margin-bottom:16px}
+.hero h2{margin:0 0 6px;font-size:22px}
+.hero p{margin:0;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.mode{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:left;transition:.15s}
+.mode:hover{border-color:var(--pri);box-shadow:0 2px 10px rgba(47,117,82,.14)}
+.mode b{display:block;font-size:17px;margin-bottom:4px}
+.mode span{color:var(--sub);font-size:14px}
+.mode .tag{display:inline-block;background:var(--pri2);color:var(--pri);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;margin-bottom:6px}
+.sec-title{font-size:15px;color:var(--sub);margin:22px 0 8px;font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th,.hist td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+.hist th{color:var(--sub);font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:100%}
+label.f{font-size:14px;color:var(--sub);display:flex;flex-direction:column;gap:4px;min-width:200px;flex:1}
+
+/* exam */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:14px}
+.tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.tab .cnt{font-size:12px;opacity:.75;margin-left:4px}
+.layout{display:grid;grid-template-columns:1fr 250px;gap:16px;align-items:start}
+.omr{position:sticky;top:70px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:calc(100vh - 90px);overflow:auto}
+.omr h4{margin:4px 0 6px;font-size:13px;color:var(--sub)}
+.omr .cells{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}
+.omr .c{border:1px solid var(--line);border-radius:6px;font-size:12px;padding:3px 0;text-align:center;background:#fff}
+.omr .c.done{background:var(--pri2);border-color:#b3d6c1}
+.omr .c.ok{background:var(--okbg);border-color:#9fd3b4;color:var(--ok)}
+.omr .c.ng{background:var(--ngbg);border-color:#efb1ab;color:var(--ng)}
+.omr .c small{display:block;font-weight:700;font-size:12px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;scroll-margin-top:80px}
+@media (max-width:900px){.rsplit .q{scroll-margin-top:calc(42vh + 70px)}}
+.q .stem{margin-bottom:10px;white-space:pre-wrap}
+.q .num{font-weight:800;color:var(--pri);margin-right:6px}
+.opts{display:grid;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 12px;width:100%}
+.opt:disabled{color:var(--ink);opacity:1;cursor:default}
+.opt .L{flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid #9aa3b2;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#5b6475}
+.opt.sel{border-color:var(--pri);background:var(--pri2)}
+.opt.sel .L{background:var(--pri);border-color:var(--pri);color:#fff}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.right .L{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--ng);background:var(--ngbg)}
+.opt.wrong .L{background:var(--ng);border-color:var(--ng);color:#fff}
+.exp{margin-top:10px;background:#f8f9fb;border-left:3px solid var(--pri);padding:10px 12px;border-radius:6px;font-size:14.5px;white-space:pre-wrap}
+.exp .kr{color:var(--sub)}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-left:6px}
+.badge.ok{background:var(--okbg);color:var(--ok)} .badge.ng{background:var(--ngbg);color:var(--ng)} .badge.na{background:#eee;color:#777}
+.dir{background:#fff;border:1px dashed #b8cbbf;border-radius:10px;padding:12px 14px;color:var(--sub);font-size:14.5px;margin-bottom:12px}
+.passage{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:12px;font-family:Georgia,"Times New Roman",serif;font-size:16.5px;line-height:1.7}
+.passage h3{text-align:center;margin:0 0 10px;letter-spacing:1px;font-family:inherit}
+.passage p{margin:0 0 12px;text-indent:1.2em}
+.passage p.letter{text-indent:0}
+.passage u{text-decoration-thickness:2px;text-underline-offset:3px}
+.rsplit{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;align-items:start}
+.rsplit .passage{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;margin:0}
+
+/* player */
+.player{background:#1f4a35;color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.player .st{font-size:14px;opacity:.85;min-height:21px}
+.player .now{font-size:17px;font-weight:700;margin:2px 0 10px;min-height:26px}
+.player .bar{height:6px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden;margin-bottom:12px}
+.player .bar i{display:block;height:100%;width:0;background:#8fd6ae;transition:width .3s}
+.player .btn{background:#fff;color:#1f4a35;border:0}
+.player .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)}
+.player .note{font-size:12.5px;opacity:.7;margin-top:8px}
+.script{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;font-size:15px}
+.script .ln{margin:0 0 8px}
+.script .sp{display:inline-block;min-width:22px;font-weight:800;color:var(--pri)}
+.script .ln.cur{background:var(--hi)}
+.qtext{font-size:14.5px;color:var(--sub);margin-bottom:8px}
+
+/* result */
+.scorebox{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.sc b{display:block;font-size:28px;color:var(--pri);font-variant-numeric:tabular-nums}
+.sc span{font-size:13px;color:var(--sub)}
+.sc.total b{color:#fff}.sc.total{background:var(--pri);border-color:var(--pri)}.sc.total span{color:#dce6f5}
+.pass{font-weight:700;margin:6px 0 14px}
+.filter{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+
+.omrBtn{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  /* 답안지: 오른쪽 아래 버튼으로 여닫는 패널 */
+  .omr{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;max-height:60vh;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);transform:translateY(105%);transition:transform .2s;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .omr.open{transform:none}
+  .omr .cells{grid-template-columns:repeat(10,1fr)}
+  .omrBtn{display:block;position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:41;background:var(--pri);color:#fff;border:0;border-radius:999px;padding:11px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  /* 파트 탭: 한 줄 가로 스크롤 */
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:-4px;padding:0 4px 2px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto}
+  /* 독해: 지문을 위에 고정하고 그 안에서 스크롤 */
+  .rsplit{grid-template-columns:1fr}
+  .rsplit .passage{position:sticky;top:58px;z-index:5;max-height:42vh;overflow:auto;margin:0 0 4px;box-shadow:0 4px 10px rgba(0,0,0,.08);font-size:15.5px;padding:14px 16px}
+  .pToggle{display:inline-block!important}
+  .rsplit .passage.min{max-height:52px;overflow:hidden}
+  .scorebox{grid-template-columns:repeat(2,1fr)}
+  #pane{padding-bottom:60px}
+}
+/* 가로로 눕힌 폰·작은 태블릿: 지문/문제 좌우 배치 유지 */
+@media (max-width:900px) and (orientation:landscape) and (min-width:640px){
+  .rsplit{grid-template-columns:1.1fr 1fr}
+  .rsplit .passage{max-height:calc(100vh - 70px);box-shadow:none}
+}
+@media (max-height:500px){
+  header.top{position:static}
+  .rsplit .passage{top:6px}
+}
+.pToggle{display:none;float:right;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-family:system-ui,sans-serif;color:var(--sub);position:sticky;top:0}
+@media (max-width:520px){
+  .wrap{padding:10px}
+  .omr .cells{grid-template-columns:repeat(8,1fr)}
+  header.top h1{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a id="hdrMenu" href="../" style="color:#fff;text-decoration:none;font-size:14px;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:2px 10px;font-size:18px" title="처음 화면">⌂</a>
+  <h1 id="hdrTitle">지텔프 모의고사</h1>
+  <span class="sp"></span>
+  <span id="hdrTimer" class="timer hidden">00:00</span>
+  <button id="hdrSubmit" class="btn ghost sm hidden">제출</button>
+  <button id="hdrQuit" class="btn ghost sm hidden">종료</button>
+  <button id="hdrHome" class="btn ghost sm hidden">처음으로</button>
+</header>
+
+<!-- HOME -->
+<div id="home" class="wrap">
+  <div class="hero">
+    <h2>G-TELP Level 2 모의고사 <span style="color:var(--sub);font-size:16px">· <span id="examName"></span></span></h2>
+    <p>문법 26 · 청취 26 · 독해 28 = 80문항 / 약 90분. 청취는 브라우저 음성으로 실제로 읽어 줍니다. 7급 기준 65점.</p>
+  </div>
+  <div class="row" style="margin-bottom:6px">
+    <label class="f">회차 선택<select id="examSel"></select></label>
+  </div>
+
+  <div class="sec-title">시험 모드</div>
+  <div class="grid">
+    <button class="mode" data-mode="full"><span class="tag">실전</span><b>전체 모의고사</b><span>80문항 · 90분 · 청취는 1회만 재생</span></button>
+    <button class="mode" data-mode="grammar"><span class="tag">영역</span><b>문법 (Grammar)</b><span>26문항 · 20분</span></button>
+    <button class="mode" data-mode="listening"><span class="tag">영역</span><b>청취 (Listening)</b><span>26문항 · 약 30분 · 다시 듣기 가능</span></button>
+    <button class="mode" data-mode="reading"><span class="tag">영역</span><b>독해 (Reading)</b><span>28문항 · 40분</span></button>
+  </div>
+  <div id="resumeBox" class="panel hidden" style="margin-top:12px">
+    <div class="row"><span id="resumeTxt" style="flex:1"></span>
+      <button id="resumeBtn" class="btn pri sm">이어서 풀기</button>
+      <button id="resumeDel" class="btn sm">버리기</button></div>
+  </div>
+
+  <div class="sec-title">청취 음성 설정</div>
+  <div class="panel">
+    <div class="row">
+      <label class="f">해설자(Narrator)<select id="vN"></select></label>
+      <label class="f">남성 화자(M)<select id="vM"></select></label>
+      <label class="f">여성 화자(F)<select id="vF"></select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="f" style="max-width:220px">말하기 속도<select id="vRate">
+        <option value="0.8">0.8 (느리게)</option><option value="0.9">0.9</option>
+        <option value="1" selected>1.0 (기본)</option><option value="1.1">1.1</option><option value="1.2">1.2 (빠르게)</option></select></label>
+      <label class="f" style="max-width:220px">문항 사이 답안 시간<select id="vGap">
+        <option value="3">3초</option><option value="5" selected>5초</option><option value="8">8초</option><option value="12">12초</option></select></label>
+      <button id="vTest" class="btn sm" style="align-self:flex-end">음성 테스트</button>
+    </div>
+    <p id="vInfo" style="font-size:13px;color:var(--sub);margin:10px 0 0"></p>
+  </div>
+
+  <div class="sec-title">풀이 기록</div>
+  <div class="panel" style="overflow:auto"><table class="hist"><thead><tr><th>날짜</th><th>회차</th><th>모드</th><th>문법</th><th>청취</th><th>독해</th><th>총점</th><th>소요</th></tr></thead><tbody id="histBody"></tbody></table></div>
+  <div style="text-align:right;margin-top:8px"><button id="histClear" class="btn sm">기록 지우기</button></div>
+</div>
+
+<!-- EXAM / REVIEW -->
+<div id="exam" class="wrap hidden">
+  <div id="resultTop"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="layout">
+    <div id="pane"></div>
+    <aside class="omr" id="omr"></aside>
+  </div>
+  <button class="omrBtn hidden" id="omrBtn">답안지</button>
+</div>
+
+<script>
+/* =========================================================
+   데이터: 회차를 추가하려면 EXAMS 배열에 같은 형식으로 push
+   a: 정답(0=a,1=b,2=c,3=d)
+   ========================================================= */
+const EXAMS = [];
+EXAMS.push({
+id:'gtelp01', title:'01회',
+grammar:[
+{n:1,q:"Environmentalists worldwide are mourning the untimely death of Sen. John Bailey, author of the Greenhouse Emission Law. The veteran legislator _______ before the Green Thumb Society when he suffered a massive heart attack.",o:["will have been speaking","has spoken","is speaking","was speaking"],a:3,
+ kr:"상원의원은 심각한 심장마비를 일으켰을 때 Green Thumb Society 앞에서 연설하던 중이었다.",ex:"[시제-과거진행] when + 과거(suffered) 시점에 진행 중이던 동작 → was speaking"},
+{n:2,q:"Starting out as an administrative assistant for Coopers & Randall, Jody is now Director of Acquisitions, and well on her way to becoming a senior partner. Next month, she _________ for the firm for 15 years.",o:["is working","will have been working","would have worked","had worked"],a:1,
+ kr:"다음 달이면 그녀는 이 회사에서 15년째 일하게 된다.",ex:"[시제-미래완료진행] Next month(미래) + for 15 years(기간) → will have been working"},
+{n:3,q:"Sarah had always dreamed of becoming a newscaster, but her parents urged her to study accounting instead. If only she had been true to her vision, she possibly __________ on TV by now.",o:["should be","will have been","could have been","has been"],a:2,
+ kr:"자신의 꿈에 충실했더라면 지금쯤 TV에 나왔을 수도 있었을 것이다.",ex:"[가정법 과거완료] If only + had p.p. → 주절 조동사 과거 + have p.p. → could have been"},
+{n:4,q:"The Clean Seas Optimists spokesperson, Amanda Watts, spoke about plastics being both a gift and a curse to humankind. It obviously benefits industries and consumers as packaging material _______ posing great danger to the environment.",o:["however","while","therefore","nevertheless"],a:1,
+ kr:"플라스틱은 포장재로서 산업과 소비자에게 이롭지만, 반면 환경에는 큰 위험이 된다.",ex:"[접속사] 앞뒤가 대조 → while(반면에). however·therefore·nevertheless는 접속부사라 절을 직접 이을 수 없음"},
+{n:5,q:"Biologist Chum Motley, widely known as Professor Agator, has sparked interest in children towards learning biology. Starting today, he _______ to more than 50 high schools to give a series of lectures on it.",o:["will be traveling","travels","has been traveling","has traveled"],a:0,
+ kr:"오늘부터 그는 50개 이상의 고등학교를 돌며 연속 강연을 하게 된다.",ex:"[시제-미래진행] Starting today → 앞으로 진행될 일 → will be traveling"},
+{n:6,q:"The Center for Optional Lighting (COAL) has successfully installed 15 wind turbines off the coast of San Mariano. The Center _________ for a viable site for three years before finally choosing the windy region of San Mariano for its stations.",o:["has searched","had been searching","was searching","will have been searching"],a:1,
+ kr:"센터는 바람이 많은 San Mariano를 최종 선택하기 전까지 3년간 적합한 부지를 찾고 있었다.",ex:"[시제-과거완료진행] before finally choosing(과거 시점) 이전 + for three years → had been searching"},
+{n:7,q:"Regular medical checkups are important because they help identify health problems early, and the chances for treatment are better. This is why experts recommend that people __________ their doctors regularly to have their health checked.",o:["visit","will visit","visited","visits"],a:0,
+ kr:"그래서 전문가들은 사람들이 정기적으로 병원을 방문해 건강 검진을 받으라고 권한다.",ex:"[당위 동사원형] recommend that + 주어 + (should) 동사원형 → visit"},
+{n:8,q:"As he didn't have tickets to the game, John wasn't able to watch yesterday's championship match between the Cowboys and the Archers. If he had only bought tickets earlier, he _________ the game.",o:["has been watching","will watch","could have watched","could be watching"],a:2,
+ kr:"표를 미리 샀더라면 경기를 볼 수 있었을 텐데.",ex:"[가정법 과거완료] If + had p.p. → could have watched"},
+{n:9,q:"The Wright Brothers were American aviators and inventors who are credited with inventing and flying the first successful airplane. It had been their long-time dream ________ before their Flyer I finally took off in 1903.",o:["to fly","having flown","flying","to be flying"],a:0,
+ kr:"하늘을 나는 것은 1903년 Flyer I이 이륙하기 전까지 그들의 오랜 꿈이었다.",ex:"[준동사] 가주어 it ~ 진주어 to부정사 → to fly"},
+{n:10,q:"Tom was amazed to learn that his son could follow the tunes of a song just by listening to it being played on the piano. His son, _______, seems to have a natural talent for music.",o:["that is only three years old","who is only three years old","when he is three years old only","why is he only three years old"],a:1,
+ kr:"겨우 세 살인 그의 아들은 타고난 음악적 재능이 있는 듯하다.",ex:"[관계사] 콤마 뒤 계속적 용법, 선행사 사람 → who (계속적 용법에 that 불가)"},
+{n:11,q:"Carlito's Point is the most popular tourist destination in the south. To preserve its unspoiled environment, the town has organized Citizens' Group Watch to monitor beach areas for garbage. The group _______ this for a month now.",o:["is actively doing","had actively done","will actively do","has been actively doing"],a:3,
+ kr:"그 단체는 지금까지 한 달째 이 활동을 활발히 하고 있다.",ex:"[시제-현재완료진행] for a month now → has been actively doing"},
+{n:12,q:"Grateful for a dream job as Senior Designer for Purses & Bags Inc., Anne treated her friend Sue to dinner. She told Sue that if she had not helped her come up with a creative bag design, she _________ the job.",o:["should not land","would not have landed","could not land","will have landed"],a:1,
+ kr:"Sue가 창의적인 가방 디자인을 떠올리도록 돕지 않았다면 그 일자리를 얻지 못했을 것이다.",ex:"[가정법 과거완료] if + had not helped → would not have landed"},
+{n:13,q:"Bill Sanders was recently appointed Chief Executive Officer of New Age Broadcasting. _______ he officially assumes his post tomorrow, he will have a lot of work ahead to put the company back into shape.",o:["Before","If","As soon as","But"],a:2,
+ kr:"내일 공식 취임하자마자 그는 회사를 정상화하기 위해 할 일이 많을 것이다.",ex:"[접속사] 시간 관계 + 취임 '하자마자' 일이 시작됨 → As soon as"},
+{n:14,q:"Scott is complaining of back pain from sitting at his office desk for long periods of time almost every day. His coworker suggests that he avoid ___________ so he won't strain his back.",o:["to slouch","slouching","having slouched","slouch"],a:1,
+ kr:"동료는 허리에 무리가 가지 않도록 구부정하게 앉지 말라고 권한다.",ex:"[준동사] avoid + 동명사 → slouching (완료동명사는 더 이전 일을 말할 때)"},
+{n:15,q:"If you press someone's nail, it will turn white. The color should return within two seconds, or else, this __________ indicate a decrease in blood volume. The person should then consult a doctor for an accurate diagnosis.",o:["should","would","may","shall"],a:2,
+ kr:"2초 안에 색이 돌아오지 않으면 혈액량 감소를 의미할 수 있다.",ex:"[조동사] 가능성 → may"},
+{n:16,q:"Still feeling sad over the loss of his dog Rover, my younger brother barely touched his dinner. He keeps blaming himself, saying that if only he had closed Rover's door cage, he __________.",o:["will have ran off","would not have run off","is running off","has not run off"],a:1,
+ kr:"Rover의 우리 문을 닫기만 했어도 도망가지 않았을 거라며 자책한다.",ex:"[가정법 과거완료] if only + had closed → would not have run off"},
+{n:17,q:"The caracal is an African wild cat that can jump up to three meters high. It uses its powerful hind legs __________ in the air and snatch flying birds for food.",o:["will leap","to have leaped","to leap","leaping"],a:2,
+ kr:"카라칼은 공중으로 도약해 나는 새를 낚아채기 위해 강한 뒷다리를 사용한다.",ex:"[준동사] 목적(~하기 위해) to부정사 → to leap"},
+{n:18,q:"Fans of the Nantucket Flaming Devils were shocked when their football team lost to the Valley Angels. They _______ five seconds before the end of the game when the Angels' quarterback threw a 75-yard pass and scored a final touchdown.",o:["were already celebrating","have already been celebrating","are already celebrating","would celebrate"],a:0,
+ kr:"Angels의 쿼터백이 마지막 터치다운을 했을 때 팬들은 이미 축하하고 있었다.",ex:"[시제-과거진행] when + 과거 시점에 진행 중 → were already celebrating"},
+{n:19,q:"In psychology, flow—more informally known as \"the zone\"—is the mental state of being immersed in an activity. In common etiquette, it is expected that people __________ someone who is \"in the zone.\"",o:["not disturb","are not disturbing","will not disturb","have not been disturbing"],a:0,
+ kr:"일반적인 예절상 몰입 상태인 사람을 방해하지 않아야 한다.",ex:"[당위 동사원형] it is expected that + (should) not + 동사원형 → not disturb"},
+{n:20,q:"My parents say that South Africa is one of the most breathtaking countries they have ever visited. If I were to go on a tour there, I __________ in Durban, the province where my parents first met.",o:["am staying","would have stayed","will be staying","would stay"],a:3,
+ kr:"내가 그곳에 여행을 간다면 부모님이 처음 만난 Durban에 머물 것이다.",ex:"[가정법 과거] If I were to ~ → would + 동사원형 → would stay"},
+{n:21,q:"Despite being offered a bigger corner office, Jane decided to stay at her current workstation. She said she prefers __________ the views of the ocean from her current desk over the busy streets from the new office.",o:["to be having","having","having had","have"],a:1,
+ kr:"그녀는 새 사무실의 번잡한 거리보다 지금 책상에서 보이는 바다 전망이 더 좋다고 했다.",ex:"[준동사] prefer + 동명사/to부정사 → having (have는 상태동사라 진행형 불가, 완료동명사는 더 이전 일)"},
+{n:22,q:"The space shuttle Discovery finally took off into space Wednesday after a two-month delay. At this very moment, the shuttle _________ docking procedures in outer space.",o:["is initiating","will be initiating","has initiated","will have initiated"],a:0,
+ kr:"바로 지금 이 순간 우주왕복선은 도킹 절차를 시작하고 있다.",ex:"[시제-현재진행] At this very moment → is initiating"},
+{n:23,q:"After going through an exhausting semifinal, our school's volleyball team made it to the final games. Although the players are tired, their coach insisted that they ________ every day for the finals.",o:["will still practice","are still practicing","still practiced","still practice"],a:3,
+ kr:"선수들이 지쳤지만 코치는 결승을 위해 매일 연습하라고 고집했다.",ex:"[당위 동사원형] insist that + (should) 동사원형 → still practice"},
+{n:24,q:"Within three months after Jane established her furniture business, her investment had nearly doubled. If she _______ her business advisor about what kind of business to start, her money would not have seen such profitable returns so soon.",o:["could not consult","has consulted","was consulting","had not consulted"],a:3,
+ kr:"어떤 사업을 할지 고문과 상의하지 않았다면 그렇게 빨리 수익을 내지 못했을 것이다.",ex:"[가정법 과거완료] 주절 would not have seen → if절 had p.p. → had not consulted"},
+{n:25,q:"Jean was thrilled to take a good look at her best friend's engagement ring. It's a double-halo diamond ring in yellow gold. Jean couldn't help but think it ________ have cost her friend's fiancé a fortune.",o:["should","will","must","would"],a:2,
+ kr:"Jean은 친구의 약혼자가 분명 큰돈을 썼을 거라고 생각하지 않을 수 없었다.",ex:"[조동사] 과거에 대한 강한 추측 must have p.p. → must"},
+{n:26,q:"The newest Eagle Scouts were introduced during the most recent Boy Scouts of America National Jamboree. The scoutmaster singled out Paul Collins. The 18-year-old boy, __________, earned more badges than any of the scouts.",o:["that had received 41 merit badges","whose merit badges had received 41","which had received 41 merit badges","who had received 41 merit badges"],a:3,
+ kr:"41개의 공훈 배지를 받은 그 18세 소년은 어느 스카우트보다 많은 배지를 받았다.",ex:"[관계사] 계속적 용법 + 선행사 사람 → who (that 불가, whose는 의미가 맞지 않음)"}
+],
+listening:[
+{part:1, kind:"conversation", range:[27,33],
+ dir:"You will hear a conversation between two people. First listen to questions 27 through 33. Then hear the conversation. Choose the best answer to each question in the time provided.",
+ qs:[
+ {n:27,q:"Why did Dave and Sally go to Uncle Bill's ranch?",o:["to buy horses","to spend their summer break there","to visit their grandmother","to attend summer camp"],a:1,ex:"개울에서 수영·낚시를 하며 보냈고 'the best part of my holiday'라고 함 → 방학을 보내러 감"},
+ {n:28,q:"What was Dave's chore at the ranch?",o:["feeding the horses","cleaning the stables","harvesting hay","gathering wood for the fire"],a:0,ex:"Uncle Bill had me feed them hay while Mark did his usual, cleaning the stables. → 마구간 청소는 Mark의 일"},
+ {n:29,q:"What valuable thing did Uncle Bill teach Dave?",o:["how to survive in the wild","how to take care of cattle","how to make hay","how to ride a horse"],a:3,ex:"afterwards Uncle Bill showed me how to ride Alfalfa."},
+ {n:30,q:"According to Dave, what was the best part of his holidays?",o:["camping in the bush","swimming in the creek","riding the horses","giving hay to the horses"],a:0,ex:"Mark, Uncle Bill, and I spent a night in the bush. It was the best part of my holiday."},
+ {n:31,q:"How did Sally enjoy her time at the ranch?",o:["She rode Boxer.","She attended a dance.","She bought a red dress.","She went camping with Uncle Bill."],a:1,ex:"Aunt May and Cousin Ruth took her to a barn dance in town. (빨간 드레스는 이모가 사 준 것)"},
+ {n:32,q:"What did Aunt May ask Dave to give to his mother?",o:["some flowers","a cowboy hat","a red dress","sunflower seeds"],a:3,ex:"Aunt May asked me to give you these. — Oh, fresh sunflower seeds!"},
+ {n:33,q:"What can most likely not be said about Dave?",o:["He likes the outdoors.","He is adventurous.","He is fond of animals.","He wants to become a cowboy."],a:3,ex:"야외활동·모험·동물 좋아함은 대화에서 드러나지만 카우보이가 되고 싶다는 말은 없음"}
+ ],
+ script:[
+ ["F","Hi, Dave. Did you and your sister Sally have fun at Uncle Bill's ranch?"],
+ ["M","We had a great time, Mom. I've never had so much fun."],
+ ["F","I knew you'd like it there. Tell me more."],
+ ["M","Cousin Mark and I became really good buddies. We spent much of our time at the creek swimming and fishing. And Uncle Bill is a really cool guy."],
+ ["F","Thought you'd like them! Did you ride their horses?"],
+ ["M","Yeah. Uncle Bill had me feed them hay while Mark did his usual, cleaning the stables. It was hard work but it was okay most of the time because afterwards Uncle Bill showed me how to ride Alfalfa. She's the greatest, especially with that white diamond patch on her forehead. But I also like that big red stallion Uncle Bill calls Boxer and the gray pony named Tara. Sally liked Tara so much that she tied a big red ribbon around her neck."],
+ ["F","Now that you mention it, I miss riding horses. Alfalfa was my favorite, too. She was also the fastest."],
+ ["M","You rode? I didn't know you could ride a horse, Mom."],
+ ["F","I have for years. Someday maybe we can go riding together. And what else did you do?"],
+ ["M","Mark, Uncle Bill, and I spent a night in the bush. It was the best part of my holiday. For that, Uncle Bill gave me a cowboy hat and boots."],
+ ["F","When we were young, Uncle Bill used to spend most of his time with his horses. He sure loves it out there."],
+ ["M","Yeah, we camped under a big oak tree far from the ranch. It was pitch dark until we started a fire. Uncle Bill told us stories about the Wild West. I really learned a lot from him."],
+ ["F","I'm glad to hear that, son. What about Sally? Did she have a good time too?"],
+ ["M","It looked like it. Aunt May and Cousin Ruth took her to a barn dance in town. You know how Sally loves to dance, right? So Aunt May even bought her a red dress for the dance. By the way, Mom, Aunt May asked me to give you these."],
+ ["F","Oh, fresh sunflower seeds! She remembered I like them for my bread and buns."],
+ ["M","And Uncle Bill is inviting us for next summer. Can we all go?"],
+ ["F","Sounds like a plan, unless something else comes up at that time."]
+ ]},
+{part:2, kind:"talk", range:[34,39],
+ dir:"You will hear a presentation about paper-mâché. First you will hear questions 34 through 39. Then you will hear the talk. Choose the best answer to each question in the time provided.",
+ qs:[
+ {n:34,q:"When did paper-mâché reach Europe?",o:["during the middle of the 17th century","104 A.D.","in the early 1600s","near the end of the Han Dynasty"],a:0,ex:"…was not known in Europe until the mid-17th century."},
+ {n:35,q:"What is the first step in making paper-mâché?",o:["applying paint","tearing the paper","preparing the paste","molding the figure"],a:2,ex:"So first we have to make the paste."},
+ {n:36,q:"What makes a strong paper-mâché?",o:["wide paper strips","a good type of mold","a creative design","good-quality paste"],a:3,ex:"The secret to creating strong long-lasting paper-mâché is in the quality of the paste."},
+ {n:37,q:"According to the speaker, what affects the quality of the paste?",o:["the amount of flour used","the consistency of the mixture","the temperature of the water used","the utensil or equipment used for mixing"],a:1,ex:"get rid of any lumps in your mixture as they can affect the quality of the paste → 덩어리 없는 고른 농도(consistency)"},
+ {n:38,q:"What happens when the paste mixture cools?",o:["It becomes thick.","It forms lumps.","It forms a mold.","It becomes watery."],a:0,ex:"Notice how the mixture thickens as it cools."},
+ {n:39,q:"What is not true about paper-mâché?",o:["It is both a simple and complex craft.","It is recommended as a hobby for children.","It doesn't have special rules.","It originated in France."],a:3,ex:"The process actually originated in China in 104 A.D. → 프랑스 기원이 아님 (이름만 프랑스어처럼 들림)"}
+ ],
+ script:[
+ ["F","Good morning, folks. Are you ready to learn about papier-mâché, or in English, paper-mache? Before I go ahead with my demo, let me add that paper-mâché is the art or process of using paper to mold a variety of figures. As for history…"],
+ ["F","Despite its French-sounding name, paper-mâché, meaning literally \"chewed up paper\", was not known in Europe until the mid-17th century. The process actually originated in China in 104 A.D., around the time that paper was invented. In fact, paper-mâché artifacts date back to the Han Dynasty, and then from China the craft spread to Japan and Russia in the form of festival masks. China also exported paper-mâché products to England, which in due course spread throughout Europe. By 1670, many European countries had begun making their own paper-mâché products."],
+ ["F","So, let's get started here. Today we're going to create a decorative ball. So first we have to make the paste. Listen carefully, okay? The secret to creating strong long-lasting paper-mâché is in the quality of the paste. It has to be sticky and thick enough to hold together. For instance, do you know that some furniture companies make chairs and tables entirely out of paper? So you see, making paper-mâché is not only a hobby, but also can become a profitable business."],
+ ["F","Okay, to make the paste, we need half a cup of flour, four cups of water, and three tablespoons of sugar. First, boil two cups of water in an aluminum pot and keep it boiling under low heat. Then mix the flour and cold water thoroughly in a bowl. Remember to get rid of any lumps in your mixture as they can affect the quality of the paste. To prevent lumps, it's even wise to use an eggbeater. When the mixture is ready, pour it into the boiling water and stir occasionally. Then remove the mixture from the heat and add sugar. Notice how the mixture thickens as it cools. Now set the paste aside."],
+ ["F","Okay, let's move on to molding the figure. While the paste cools, let's prepare the paper. Tear it into narrow strips. For circular molds or figures, use narrower strips than for rectangular shapes. Soak the paper strips completely in the paste. Drape the strips on the mold, just like this. See how easy it is? Notice how I overlap them as I go. Then leave it to dry."],
+ ["F","Now comes the fun part. Once the ball is dry, paint it using any combination of colors and in any design you wish. Acrylic or poster paint both work well. There are no hard-and-fast rules in creating a paper-mâché figure. All you have to do is use your imagination, and let your creativity flow. If you are a beginner, it's best to start from a ball or other simple shapes, and then work toward more complex figures like animals or art pieces. Remember to practice with it, and it will get very easy and enjoyable."],
+ ["F","Isn't it amazing how something so simple can be so much fun?"]
+ ]},
+{part:3, kind:"conversation", range:[40,46],
+ dir:"You will hear a conversation between two people. First, you will hear questions 40 through 46. Then you will hear the conversation. Choose the best answer to each question in the time provided.",
+ qs:[
+ {n:40,q:"Why did Roy choose to buy a new home in Montana?",o:["because it is far from Los Angeles","because it is peaceful and close to nature","because it is too sunny in Los Angeles","because he doesn't have a home in Los Angeles"],a:1,ex:"I really want to live closer to nature where it's quiet, like the mountains."},
+ {n:41,q:"What is the difference between the houses that Roy is choosing from?",o:["the sceneries that surround them","their general location","their sources of energy","their floor areas and furnishing"],a:2,ex:"However, they have different sources of power. (가구·크기·전망·위치는 동일)"},
+ {n:42,q:"Why most likely will Roy have no power supply problems if he chooses the wind-powered house?",o:["The house's location is windy.","The house gets little sunlight.","Wind power is cheaper.","Wind turbines are easier to maintain."],a:0,ex:"wind power … can generate electricity during the day or night as long as there's wind → 바람이 부는 곳이라 문제없다는 추론"},
+ {n:43,q:"What makes the wind system noisy?",o:["its tall frame","its moving components","the wind that blows on it","its large propeller"],a:3,ex:"It uses a giant propeller to generate electricity, and that can create some noise."},
+ {n:44,q:"How can the solar power system increase its capacity to produce energy?",o:["by using its stored power","by adding more panels to it","by exposing it to more sunlight","by raising its tower"],a:1,ex:"you can just add more solar panels to the system to increase its energy capacity."},
+ {n:45,q:"According to Jen, when will Roy most likely have to rely on stored power when using solar energy?",o:["when the sky is cloudy all day","when nighttime arrives","when there aren't enough panels","when the panels are covered with dust"],a:0,ex:"Not every day is sunny, so you may have to rely on the stored power."},
+ {n:46,q:"Based on the conversation, what will Roy probably do about his problem?",o:["He will choose the wind-powered house.","He will look for another house.","He will select the solar-powered home.","He will stay in New York."],a:2,ex:"…but I want to be able to expand. → 패널 추가로 확장 가능한 태양광 집 선택"}
+ ],
+ script:[
+ ["F","Hi, Roy. I heard you're moving to Montana. Is that true?"],
+ ["M","Hello, Jen. Yes, it's true."],
+ ["F","Wow, that far, huh? Don't you like sunny Los Angeles anymore?"],
+ ["M","Oh, I like Los Angeles. It's just that I really want to live closer to nature where it's quiet, like the mountains."],
+ ["F","I see… So are you all set?"],
+ ["M","Almost. I just need to decide between two properties. Both are fully furnished and roomy. They're essentially the same size. Both also have great views and are near Ennis Lake. However, they have different sources of power. One is powered by solar panels, while the other is powered by wind turbines."],
+ ["F","Going green, I like it. Maybe talking about the pros and cons of both choices can help you decide. I know a little about solar and wind power because I've been reading about them lately."],
+ ["M","That's great!"],
+ ["F","Let's start then. Both are reliable sources of clean energy. But one advantage of wind power is that it can generate electricity during the day or night as long as there's wind."],
+ ["M","Ah, that's why the real estate agent told me that I won't have power problems if I choose that house."],
+ ["F","Another advantage is wind power systems don't need much space."],
+ ["M","I noticed that, too. Although it has a 100-foot tower, the wind turbine uses less space compared to solar panels."],
+ ["F","You're right, but with the smaller space comes a cost. The wind system has many moving parts, so it needs regular and rather special maintenance."],
+ ["M","I see… I guess the moving parts also break down in time."],
+ ["F","Precisely, and since it has a high tower, it needs special maintenance. Another disadvantage of wind power is the noise. It uses a giant propeller to generate electricity, and that can create some noise."],
+ ["M","I think I see why. If a regular electric fan can be noisy, then a fan that's 10 to 20 times its size must be pretty loud! So, how about solar energy?"],
+ ["F","Well, an advantage of solar energy is related to its use of individual solar panels. If you happen to need more energy, you can just add more solar panels to the system to increase its energy capacity. It's also quite easy to do."],
+ ["M","That's great, but isn't that also a disadvantage? Increasing the power capacity means having to use more space for panels. It could take up the entire backyard space."],
+ ["F","That's true. Another downside of solar power is that it's dependent on sunlight to create energy. Not every day is sunny, so you may have to rely on the stored power, which can be limited."],
+ ["M","This was already explained to me by the seller."],
+ ["F","Okay, but another advantage of solar energy is that the solar panels are easy to maintain. All you need to do is occasionally wipe any dust off the panels."],
+ ["M","That sounds easy."],
+ ["F","It is. You don't have to worry much with solar panels."],
+ ["M","All right. After hearing all of that, I think I have reached a decision."],
+ ["F","So, what is it?"],
+ ["M","A system that takes up a smaller space is nice, but I want to be able to expand. I might need more power in the future."],
+ ["F","That makes sense. Good luck on your move to Montana, Roy!"],
+ ["M","Thanks, Jen!"]
+ ]},
+{part:4, kind:"talk", range:[47,52],
+ dir:"You will hear a talk about a car manufacturing company. First you will hear questions 47 through 52. Then you will hear the talk. Choose the best answer to each question in the time provided.",
+ qs:[
+ {n:47,q:"What was James Welsh's vision?",o:["to build his own car repair shop","to establish a small family business in Detroit","to invest in a car company in China","to manufacture his own vehicles"],a:3,ex:"…had a dream: to build his own cars."},
+ {n:48,q:"Who were the early customers of Welsh Cars?",o:["the Europeans","upper-class people","the Chinese","middle-class people"],a:1,ex:"…created a name for itself in upscale society … Later on, customers from all over the world → 초기 고객은 상류층"},
+ {n:49,q:"When was Welsh & Sons, Inc. formally established?",o:["in 1985","10 years ago","after James Welsh assembled his first car","when they expanded operations abroad"],a:0,ex:"In 1985, Mr. Welsh founded what is popularly known as Welsh & Sons, Inc."},
+ {n:50,q:"According to the speaker, how can the company maintain local market share?",o:["by exporting mid-line models","by setting up operations in Europe and Asia","by selling mass-produced cars","by improving its car design"],a:1,ex:"교재 정답 (b): 이탈리아·중국 공장 확장으로 투자 유치 → 시장 점유율 확보.\n※ 참고: 'to maintain our hold on the local market, we are introducing … mass-produced mid-line cars' 문장 때문에 (c)도 유력해 보이는 문항입니다. 교재는 이 문장을 보충 설명으로 보고 (b)를 정답 처리했습니다."},
+ {n:51,q:"What can be said about Welsh Cars?",o:["They are for the upper-middle and upper class markets.","They sell better in Europe.","They are imported from China.","They take up the biggest share in the Asian market."],a:0,ex:"superior quality, luxury, and classic design … upscale society → 고급차 시장 대상"},
+ {n:52,q:"What is the speaker primarily inviting his audience to do?",o:["to invest in Welsh & Sons, Inc.","to apply as salesmen for Welsh & Sons, Inc.","to become a car dealer for Welsh & Sons, Inc.","to buy Welsh & Sons, Inc.'s newest car model"],a:0,ex:"this is the perfect time for you to invest in Welsh & Sons."}
+ ],
+ script:[
+ ["M","Good morning, ladies and gentlemen! My name is Philippe Brent, Chairman of the Board of Welsh & Sons, Inc. To give you some background…"],
+ ["M","Mr. James Welsh, a self-employed mechanic from Detroit, had a dream: to build his own cars. Ten years later, his vision became a reality. In the early days Mr. Welsh and his three sons, Caldwell, Martin and Taylor, manually assembled cars in their small family garage in Detroit. So from 1975 to 1980, the team produced only an average of five cars annually. Eventually, Welsh Cars, as they came to be known, created a name for itself in upscale society because of their superior quality, luxury, and classic design. Later on, customers from all over the world began placing orders for these cars. In 1985, Mr. Welsh founded what is popularly known as Welsh & Sons, Inc. From their tiny garage in Detroit, our company is now one of the industry's major luxury vehicle players."],
+ ["M","As we are expanding our operations abroad, ladies and gentlemen, this is the perfect time for you to invest in Welsh & Sons. Because of this, we need more capital to finance this expansion. Our plant in Italy has just been completed and is scheduled to be in full operation by the end of this year. As well, our plan to build a plant in China is nearing final negotiations. Hopefully both of these expansion projects will secure more market share in Europe and Asia."],
+ ["M","For the last ten years, the company has enjoyed a steady 15% growth rate. Far ahead of its competitors, no other car manufacturing company can claim the number one spot in the luxury car business. At the same time, to maintain our hold on the local market, we are introducing a new line of low-priced and slightly more mass-produced mid-line cars."],
+ ["M","Welsh & Sons, Inc. has become a symbol of strength, sophistication and innovation. With your support, our company shall remain so for years to come. We have the drive and, with your investment, will create more opportunities to fuel our plans. Ladies and gentlemen, when Welsh & Sons, Inc. meets these objectives, you will be part of it."]
+ ]}
+],
+reading:[
+{part:1, dir:"Read the following biographical narrative and answer the questions. The underlined words in the article are for vocabulary questions.",
+ title:"CHARLIE CHAPLIN",
+ passage:[
+ "Born of an alcoholic father and an emotionally disturbed mother on 16 April 1889 in London, England, Charlie Chaplin became one of the greatest artists of pre-modern times. A few years after his birth, his entertainer parents Charles, Sr. and Hannah Harriet Hill, separated. Unable to support Charlie and his half-brother Sydney alone, his mother was forced to put them to work at a tender age.",
+ "At age five, Chaplin therefore started acting in a local music hall. In 1912 while touring America, a film producer asked him to appear in a moving picture. Two years later, he got his first big-screen role in the film <i>Making a Living</i>. In the same year, in the movie <i>Kid Auto Races at Venice</i>, Chaplin's funny world-famous alter-ego, \"The Little Tramp,\" was born. From then on, Chaplin starred in, directed, and produced films that permanently changed the filmmaking industry.",
+ "In 1918 during the height of World War I, Americans tagged Chaplin as a communist, notwithstanding his obvious support for America's war efforts. They criticized his political views and questioned his decision to not serve in England's Armed Forces—a decision that was borne out of ill health. Moreover, with its strong anti-war message, his film <i>Monsieur Verdoux</i> (1947) angered many American politicians. In fact, for all his years in America, Chaplin never did hint at becoming an American citizen, which further annoyed the American public. So when he returned to America from London in 1952 with wife Oona O'Neil and their children, American authorities denied his re-entry and labeled him an <u>undesirable</u> alien. This hurt Chaplin, who then <u>resolved</u> never to return. Not wanting to leave a cent of their property in the country they felt mistreated by, Oona later returned to America to dispose of their million-dollar properties.",
+ "After 20 peaceful years in Switzerland, Chaplin finally agreed to return to America to receive an award before a grateful crowd of American admirers. In 1975 he was also knighted by the Queen of England for his contribution to the film arts.",
+ "On Christmas Day in 1977, Charlie Chaplin died, leaving a legacy that lives on today. Indeed, few artists of his day made the world laugh and cry, as did the \"Little Tramp.\""
+ ],
+ qs:[
+ {n:53,q:"When did Charlie Chaplin start his acting career?",o:["during his first US tour","right after his parents separated","when a film producer offered him a part in a movie","when he was 5 years old"],a:3,ex:"2문단: At age five, Chaplin therefore started acting in a local music hall."},
+ {n:54,q:"Which film introduced Chaplin's famous funny character?",o:["Kid Auto Races at Venice","Monsieur Verdoux","Making a Living","The Little Tramp"],a:0,ex:"2문단: in the movie Kid Auto Races at Venice, … \"The Little Tramp,\" was born. (The Little Tramp는 캐릭터 이름)"},
+ {n:55,q:"Why did Chaplin NOT serve in Britain's Armed Forces during the war?",o:["He was an American citizen.","His physical health was poor.","He was too busy producing films.","The American government did not allow him."],a:1,ex:"3문단: a decision that was borne out of ill health."},
+ {n:56,q:"Why did Chaplin go back to America?",o:["to sell his property","to make another movie","to accept an award","to support America in the war"],a:2,ex:"4문단: agreed to return to America to receive an award (재산 처분은 아내 Oona)"},
+ {n:57,q:"What can be said about Chaplin?",o:["He was against war.","He was disloyal to his country.","He had little influence on the filmmaking industry.","He died a poor man."],a:0,ex:"3문단: with its strong anti-war message, his film Monsieur Verdoux … → 반전(反戰) 성향"},
+ {n:58,q:"In the context of the passage, <u>undesirable</u> means _______.",o:["illegal","unwelcome","useless","unrespectable"],a:1,ex:"undesirable alien = 달갑지 않은 외국인 → unwelcome"},
+ {n:59,q:"In the context of the passage, <u>resolved</u> means _______.",o:["insisted","refused","vowed","analyzed"],a:2,ex:"resolved never to return = 다시 돌아가지 않기로 굳게 결심 → vowed"}
+ ]},
+{part:2, dir:"Read the following article and answer the questions. The underlined words in the article are for vocabulary questions.",
+ title:"THE WONDER GRASS",
+ passage:[
+ "A natural engineering miracle to solve environmental problems brought on by soil erosion, water <u>contamination</u>, and ground pollution, Vetiver grass grows as a single plant with a thick tangle of roots that grows up to 13 feet underground. As well as holding topsoil in place, the grass also absorbs harmful elements in the soil, and confines its growth to a small area.",
+ "In 1986 the Vetiver Network was formed to promote the grass as a cheap, effective aid to agricultural projects in less developed countries. Although founder and chairman Richard Grimshaw observed that Vetiver has not really been given much attention and recognition, it has spread to over 100 countries in the last 15 years. For instance, Vetiver was recently used to support the 101-mile railway banks that wind through the dense Madagascar forest.",
+ "Together with local leaders, the railroad company succeeded in convincing farmers residing along the track to grow Vetiver on its slopes. Today more than 600 farmers have planted an estimated three million Vetiver seedlings along the railroad track, along with rice and fruit trees between the rows of Vetiver. Although the railroad serves as the only means of transportation for more than a hundred thousand rural farmers, it is still not common worldwide knowledge that the grass is so useful.",
+ "Unlike other grasses, Vetiver does not <u>compete</u> for space with native plants. Because its roots grow straight down, it remains where it is planted. When Vetiver is planted in hedges—as it is along steep slopes—only water can pass through it. Nevertheless, like other grasses, Vetiver is cheap, easy to grow and resistant to pests and disease. Additionally, it can grow in any kind of soil in just about any tropical region. What a useful discovery!"
+ ],
+ qs:[
+ {n:60,q:"What is NOT a benefit of using Vetiver grass?",o:["The soil in which it is planted stays firm and compact.","Polluted soil is detoxified.","It provides excellent shade on sunny days.","Soil pollution is lessened."],a:2,ex:"표토 고정·유해물질 흡수·오염 감소는 1문단에 있으나 그늘 제공은 언급 없음"},
+ {n:61,q:"Why was the Vetiver Network established?",o:["to assist poor countries in planting crops and fruit trees","to encourage the use of Vetiver grass on a wider scale","to initiate construction of a new railway system in Africa","to teach farmers how to harvest Vetiver grass"],a:1,ex:"2문단: formed to promote the grass as a cheap, effective aid …"},
+ {n:62,q:"What is a recent development involving Vetiver grass?",o:["It is now used by farmers in over 100 countries.","It has been recognized by Richard Grimshaw as the best grass variety for soil erosion.","It was used to support a long railroad track in Madagascar.","It is now used for agricultural projects all over the world."],a:2,ex:"2문단: Vetiver was recently used to support the 101-mile railway banks … Madagascar"},
+ {n:63,q:"How is Vetiver grass different from other grasses?",o:["It is inexpensive.","It is easy to grow.","It fights off pests and diseases.","It grows only where it is planted."],a:3,ex:"4문단: Unlike other grasses … it remains where it is planted. (저렴·재배 용이·병충해 저항은 다른 풀과 공통점)"},
+ {n:64,q:"What will probably be a long-term result of using Vetiver grass?",o:["Soil erosion worldwide will be more easily overcome.","There will be more railroad tracks in Africa.","Environmental problems will become worse.","Farmers will be planting fewer crops."],a:0,ex:"1문단: 토양 침식 등 환경 문제를 해결하는 '자연 공학의 기적' → 장기적으로 토양 침식 극복"},
+ {n:65,q:"In the context of the passage, <u>contamination</u> means _______.",o:["sickness","pollution","flooding","infection"],a:1,ex:"water contamination = 수질 오염 → pollution"},
+ {n:66,q:"In the context of the passage, <u>compete</u> means _______.",o:["survive","grow","battle","continue"],a:2,ex:"compete for space = 자리를 두고 다투다 → battle"}
+ ]},
+{part:3, dir:"Read the following encyclopedia article and answer the questions. The underlined words in the article are for vocabulary questions.",
+ title:"HORSES",
+ passage:[
+ "The relationship between humans and horses dates back to the time when we were just beginning to form communities. Initially humans hunted them for food, but not long after were tamed and ridden. Eventually the tribes that possessed horses grew larger, gained material wealth, and prospered with larger households. Horses enabled them to better <u>utilize</u> the resources of the land, trade with distant tribes, and wage war with less mobile neighbors. Over the next thousand years, horses became one of the most important foundations of early human civilization.",
+ "The ancestors of the modern horse evolved in North America. They populated other parts of the world by crossing land bridges that connected North America to Europe and Asia during the Ice Age. About 15,000 years ago, horses vanished from North and South America in a wave of extinctions that occurred near the end of the Pleistocene Epoch. They were not seen in the Americas again until 1494, when Italian explorer Christopher Columbus transported them on ships from Spain on his second voyage to the New World.",
+ "Modern recreations such as horseracing, hunting, and polo also date back to ancient times. <i>The Iliad</i>, an epic poem by Homer, contains accounts of chariot racing at the time of the Trojan War, which was fought in the early 12th or late 13th century BC. Throughout the Middle Ages (between the 5th and 15th centuries AD) and even until modern times, the horse played a <u>key</u> role in expanding trade, in exploring new lands, and in laboring in agriculture, factories and other manual trades.",
+ "Today most horses are used for pleasure and sports. In the United States alone, there are more than seven million horses. Popular horseback activities include trail riding, horseracing, horse shows, and equestrian and rodeo events."
+ ],
+ qs:[
+ {n:67,q:"In earlier times, what were horses initially used for?",o:["for food","in war","as a means of transportation","for trade"],a:0,ex:"1문단: Initially humans hunted them for food"},
+ {n:68,q:"When did the ancestors of the modern horse disappear from North and South America?",o:["1,000 years ago","at the end of the Pleistocene Era","in 1494","during the Ice Age"],a:1,ex:"2문단: vanished … near the end of the Pleistocene Epoch"},
+ {n:69,q:"How did horses spread to other parts of the world from North America?",o:["Christopher Columbus brought them to Europe on ships.","They traveled across natural land bridges.","They were part of communities that settled in different parts of Asia and Europe.","Neighboring tribes traded them for other things."],a:1,ex:"2문단: by crossing land bridges that connected North America to Europe and Asia"},
+ {n:70,q:"What horse-related activity was likely NOT known in earlier times?",o:["hunting","polo","horseracing","recreational trail riding"],a:3,ex:"3문단: horseracing, hunting, polo는 고대부터 → 트레일 라이딩은 오늘날 활동으로만 언급"},
+ {n:71,q:"What was probably most true about horses?",o:["They caused war among tribes.","They were much needed in agriculture.","They played a significant role in the development of civilizations.","They are more important today than they were in earlier times."],a:2,ex:"1문단: horses became one of the most important foundations of early human civilization."},
+ {n:72,q:"In the context of the passage, <u>utilize</u> means _______.",o:["gain","use","waste","conserve"],a:1,ex:"utilize the resources = 자원을 활용하다 → use"},
+ {n:73,q:"In the context of the passage, <u>key</u> means _______.",o:["major","minor","insignificant","uncertain"],a:0,ex:"a key role = 중요한 역할 → major"}
+ ]},
+{part:4, dir:"Read the following letter and answer the questions. The underlined words in the article are for vocabulary questions.",
+ title:"", letter:true,
+ passage:[
+ "Philip Morrison<br>300 Gilman Drive<br>La Jolla, CA 92183",
+ "Dear Mr. Morrison:",
+ "We are approaching you to offer you an opportunity designed to closely complement the work you already do. As a business owner, you are likely aware that about 100,000 business notes are produced annually as enterprises of varying sizes and types are bought or sold. Imagine the opportunities this presents to agents in terms of additional revenues!",
+ "As you know, Callahan, Collins & Co. is California's most active <u>purchaser</u> of business notes. We pay referral fees to our agents on a weekly basis. These agents refer clients who are unable to settle their accounts. Acting as an agent, by showing our clients how to obtain cash from business notes, you not only earn referral fees, but also high commissions.",
+ "Furthermore, what distinguishes us from other companies is that we buy business notes with our own funds. Therefore, we are not <u>obliged</u> to pay high interest rates to the banks. Additionally, our company is an active member of the California Business Brokers Association and a co-founder of the International Business Brokers Guild. We are pleased to add that few companies in this industry possess the same qualifications.",
+ "Enclosed is a booklet that should answer most of your questions on how to become an agent and how to succeed with us. We encourage you to grab this opportunity today.",
+ "Best regards,<br>CALLAHAN, COLLINS & CO.<br><br>Sam Callahan<br>Senior Partner"
+ ],
+ qs:[
+ {n:74,q:"Why did Sam Callahan send Philip Morrison a letter?",o:["He is encouraging him to become an agent for his company.","He is interested in buying business notes from him.","He is offering a business partnership.","He wants him to become a member of the California Business Brokers Association."],a:0,ex:"Acting as an agent … you not only earn referral fees, but also high commissions. / how to become an agent"},
+ {n:75,q:"What do agents get from referring clients to Callahan, Collins & Co.?",o:["additional expenses","low interest rates","business notes","referral fees"],a:3,ex:"We pay referral fees to our agents on a weekly basis."},
+ {n:76,q:"What is Callahan, Collins & Co.'s main business?",o:["financing small businesses","selling property","purchasing business notes","money-lending"],a:2,ex:"California's most active purchaser of business notes."},
+ {n:77,q:"Based on the letter, how does Callahan, Collins & Co. differ from similar companies?",o:["It uses its own finances to purchase business notes.","It produces 10,000 business notes every year.","It gives commissions to its agents on a monthly basis.","It does not pay interest to banks."],a:0,ex:"what distinguishes us … is that we buy business notes with our own funds. (수수료는 weekly, 이자는 '높은' 이자를 낼 의무가 없다는 것)"},
+ {n:78,q:"What type of clients are most likely referred to Callahan, Collins & Co.?",o:["investors","businessmen","accountants","lawyers"],a:1,ex:"기업 매매에서 생기는 business notes를 사들이는 회사 → 소개되는 고객은 사업가"},
+ {n:79,q:"In the context of the passage, <u>purchaser</u> means __________.",o:["business owner","seller","buyer","agent"],a:2,ex:"purchaser = 구매자 → buyer"},
+ {n:80,q:"In the context of the passage, <u>obliged</u> means __________.",o:["forced","threatened","worried","pleased"],a:0,ex:"not obliged to pay = 낼 의무가 없다 → forced"}
+ ]}
+]
+});
+
+/* ========================================================= */
+const L = ['a','b','c','d'];
+const $ = s=>document.querySelector(s);
+const LS = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+const MODES = {
+  full:{name:'전체 실전',secs:['grammar','listening','reading'],min:90,strictAudio:true},
+  grammar:{name:'문법',secs:['grammar'],min:20},
+  listening:{name:'청취',secs:['listening'],min:30},
+  reading:{name:'독해',secs:['reading'],min:40}
+};
+let EX = null;          // 현재 회차
+let S = null;           // 진행 상태 {examId,mode,ans:{},left,started,page,done,played:{}}
+let tick = null;
+
+function examById(id){return EXAMS.find(e=>e.id===id)||EXAMS[0]}
+function allQs(ex){
+  const g=ex.grammar.map(q=>({...q,sec:'grammar'}));
+  const l=ex.listening.flatMap(p=>p.qs.map(q=>({...q,sec:'listening',part:p.part})));
+  const r=ex.reading.flatMap(p=>p.qs.map(q=>({...q,sec:'reading',part:p.part})));
+  return [...g,...l,...r];
+}
+function pagesFor(mode){
+  const p=[];
+  MODES[mode].secs.forEach(s=>{
+    if(s==='grammar')p.push({sec:'grammar',label:'문법',key:'G'});
+    if(s==='listening')EX.listening.forEach(x=>p.push({sec:'listening',part:x.part,label:'청취 P'+x.part,key:'L'+x.part}));
+    if(s==='reading')EX.reading.forEach(x=>p.push({sec:'reading',part:x.part,label:'독해 P'+x.part,key:'R'+x.part}));
+  });
+  return p;
+}
+function qsInMode(){return allQs(EX).filter(q=>MODES[S.mode].secs.includes(q.sec))}
+function pageOfQ(n){
+  const q=allQs(EX).find(x=>x.n===n);
+  return pagesFor(S.mode).findIndex(p=>p.sec===q.sec&&(p.sec==='grammar'||p.part===q.part));
+}
+const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60),x=s%60;return String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ---------------- 홈 ---------------- */
+function renderHome(){
+  stopAudio(); clearInterval(tick);
+  $('#home').classList.remove('hidden'); $('#exam').classList.add('hidden'); $('#omrBtn').classList.add('hidden'); $('#omr').classList.remove('open');
+  ['#hdrTimer','#hdrSubmit','#hdrQuit','#hdrHome'].forEach(s=>$(s).classList.add('hidden'));
+  $('#hdrTitle').textContent='지텔프 모의고사'; $('#hdrMenu').classList.remove('hidden');
+  const sel=$('#examSel'); const cur=LS.get('gt_exam',EXAMS[0].id);
+  sel.innerHTML=EXAMS.map(e=>`<option value="${e.id}" ${e.id===cur?'selected':''}>${e.title}</option>`).join('');
+  EX=examById(sel.value); $('#examName').textContent=EX.title;
+  const saved=LS.get('gt_progress',null);
+  if(saved&&!saved.done){
+    $('#resumeBox').classList.remove('hidden');
+    const ex=examById(saved.examId);
+    $('#resumeTxt').textContent=`진행 중: ${ex.title} · ${MODES[saved.mode].name} · 답안 ${Object.keys(saved.ans).length}개 · 남은 시간 ${fmt(saved.left)}`;
+  } else $('#resumeBox').classList.add('hidden');
+  const h=LS.get('gt_hist',[]);
+  $('#histBody').innerHTML=h.length?h.slice().reverse().map(r=>`<tr><td>${r.date}</td><td>${r.exam}</td><td>${r.mode}</td><td>${r.g??'-'}</td><td>${r.l??'-'}</td><td>${r.r??'-'}</td><td><b>${r.total}</b></td><td>${r.time}</td></tr>`).join(''):'<tr><td colspan="8" style="color:#999">아직 기록이 없습니다</td></tr>';
+}
+$('#examSel').onchange=e=>{LS.set('gt_exam',e.target.value);renderHome()};
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
+  const saved=LS.get('gt_progress',null);
+  if(saved&&!saved.done&&!confirm('진행 중인 시험이 있습니다. 버리고 새로 시작할까요?'))return;
+  startExam(b.dataset.mode);
+});
+$('#resumeBtn').onclick=()=>{S=LS.get('gt_progress',null);EX=examById(S.examId);openExam()};
+$('#resumeDel').onclick=()=>{LS.del('gt_progress');renderHome()};
+$('#histClear').onclick=()=>{if(confirm('풀이 기록을 모두 지울까요?')){LS.del('gt_hist');renderHome()}};
+$('#hdrHome').onclick=()=>{S=null;renderHome()};
+$('#hdrQuit').onclick=()=>{if(confirm('시험을 중단하고 처음 화면으로 갈까요? (진행 상황은 저장되어 이어서 풀 수 있습니다)')){save();renderHome()}};
+$('#hdrSubmit').onclick=()=>{
+  const n=qsInMode().length, a=Object.keys(S.ans).length;
+  if(confirm(a<n?`안 푼 문항이 ${n-a}개 있습니다. 제출할까요?`:'제출하고 채점할까요?'))finish();
+};
+
+function startExam(mode){
+  EX=examById($('#examSel').value);
+  S={examId:EX.id,mode,ans:{},left:MODES[mode].min*60,started:Date.now(),page:0,done:false,played:{},flag:{}};
+  save(); openExam();
+}
+function save(){if(S&&!S.done)LS.set('gt_progress',S)}
+
+/* ---------------- 시험 화면 ---------------- */
+function openExam(){
+  $('#home').classList.add('hidden'); $('#exam').classList.remove('hidden'); $('#hdrMenu').classList.add('hidden'); $('#omrBtn').classList.remove('hidden');
+  $('#hdrTitle').textContent=`${EX.title} · ${MODES[S.mode].name}`;
+  $('#resultTop').innerHTML='';
+  if(!S.done){
+    ['#hdrTimer','#hdrSubmit','#hdrQuit'].forEach(s=>$(s).classList.remove('hidden'));
+    $('#hdrHome').classList.add('hidden');
+    clearInterval(tick);
+    let last=Date.now();
+    tick=setInterval(()=>{const now=Date.now();S.left-=(now-last)/1000;last=now;
+      $('#hdrTimer').textContent=fmt(S.left);
+      $('#hdrTimer').classList.toggle('low',S.left<300);
+      if(Math.floor(S.left)%5===0)save();
+      if(S.left<=0){clearInterval(tick);alert('시험 시간이 종료되었습니다. 자동 제출합니다.');finish()}
+    },1000);
+    $('#hdrTimer').textContent=fmt(S.left);
+  }
+  renderPage();
+}
+function renderTabs(){
+  const pages=pagesFor(S.mode);
+  $('#tabs').innerHTML=pages.map((p,i)=>{
+    const qs=qsInMode().filter(q=>q.sec===p.sec&&(p.sec==='grammar'||q.part===p.part));
+    const done=qs.filter(q=>S.ans[q.n]!=null).length;
+    return `<button class="tab ${i===S.page?'on':''}" data-i="${i}">${p.label}<span class="cnt">${done}/${qs.length}</span></button>`;
+  }).join('');
+  $('#tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{goPage(+b.dataset.i)});
+}
+function goPage(i,scrollN){
+  if(audio.playing && !S.done && MODES[S.mode].strictAudio){
+    if(!confirm('청취 음성이 재생 중입니다. 다른 파트로 이동하면 재생이 중단되고, 실전 모드에서는 다시 들을 수 없습니다. 이동할까요?'))return;
+  }
+  stopAudio(); S.page=i; save(); renderPage();
+  if(scrollN){const el=document.getElementById('q'+scrollN);if(el)el.scrollIntoView({behavior:'smooth'})}
+  else window.scrollTo({top:0});
+}
+function renderOMR(){
+  const qs=qsInMode(); const groups=[['grammar','GRAMMAR'],['listening','LISTENING'],['reading','READING']];
+  let h='';
+  groups.forEach(([s,t])=>{
+    const g=qs.filter(q=>q.sec===s); if(!g.length)return;
+    h+=`<h4>${t}</h4><div class="cells">`+g.map(q=>{
+      const a=S.ans[q.n]; let cls=a!=null?'done':'';
+      if(S.done)cls=a===q.a?'ok':'ng';
+      return `<button class="c ${cls}" data-n="${q.n}">${q.n}<small>${a!=null?L[a]:'·'}</small></button>`;
+    }).join('')+'</div>';
+  });
+  if(!S.done)h+=`<button class="btn pri" style="width:100%;margin-top:4px" onclick="document.getElementById('hdrSubmit').click()">제출하고 채점</button>`;
+  $('#omr').innerHTML=h;
+  $('#omrBtn').textContent=S.done?'답안지 (채점)':`답안지 ${Object.keys(S.ans).length}/${qs.length}`;
+  $('#omr').querySelectorAll('.c').forEach(b=>b.onclick=()=>{
+    $('#omr').classList.remove('open');
+    const n=+b.dataset.n, pi=pageOfQ(n);
+    if(pi!==S.page)goPage(pi,n); else document.getElementById('q'+n).scrollIntoView({behavior:'smooth'});
+  });
+}
+function qHTML(q,showStem=true){
+  const a=S.ans[q.n]; const d=S.done;
+  let badge='';
+  if(d)badge=a==null?'<span class="badge na">미응답</span>':a===q.a?'<span class="badge ok">정답</span>':'<span class="badge ng">오답</span>';
+  const opts=q.o.map((o,i)=>{
+    let c='';
+    if(d){if(i===q.a)c='right';else if(i===a)c='wrong'}
+    else if(a===i)c='sel';
+    return `<button class="opt ${c}" data-n="${q.n}" data-i="${i}" ${d?'disabled':''}><span class="L">${L[i]}</span><span>${o}</span></button>`;
+  }).join('');
+  let stem='';
+  if(showStem)stem=`<div class="stem"><span class="num">${q.n}.</span>${q.q.replace(/_{4,}/,'<b>________</b>')}</div>`;
+  else stem=`<div class="stem"><span class="num">${q.n}.</span>${d||S.showQ?`<span class="qtext" style="color:var(--ink)">${esc(q.q)}</span>`:'<span class="qtext">(질문은 음성으로 들려줍니다)</span>'}</div>`;
+  let exp='';
+  if(d)exp=`<div class="exp"><b>정답 (${L[q.a]})</b>${q.kr?`\n<span class="kr">해석: ${q.kr}</span>`:''}\n${q.ex}</div>`;
+  return `<div class="q" id="q${q.n}">${stem}${badge?`<div style="margin:-4px 0 8px">${badge}</div>`:''}<div class="opts">${opts}</div>${exp}</div>`;
+}
+function bindOpts(){
+  document.querySelectorAll('#pane .opt').forEach(b=>b.onclick=()=>{
+    if(S.done)return;
+    const n=+b.dataset.n,i=+b.dataset.i;
+    S.ans[n]=(S.ans[n]===i)?null:i; if(S.ans[n]==null)delete S.ans[n];
+    save();
+    b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',S.ans[n]===+x.dataset.i));
+    renderTabs(); renderOMR();
+  });
+}
+function renderPage(){
+  renderTabs(); renderOMR();
+  const p=pagesFor(S.mode)[S.page]; let h='';
+  if(p.sec==='grammar'){
+    h+=`<div class="dir"><b>GRAMMAR SECTION</b> — 빈칸에 들어갈 가장 알맞은 답을 고르세요.</div>`;
+    h+=EX.grammar.map(q=>qHTML(q)).join('');
+  }
+  if(p.sec==='listening'){
+    const part=EX.listening.find(x=>x.part===p.part);
+    const strict=MODES[S.mode].strictAudio&&!S.done;
+    const played=S.played[part.part];
+    h+=`<div class="dir"><b>LISTENING · PART ${part.part}</b><br>${part.dir}</div>`;
+    h+=`<div class="player" id="player">
+      <div class="st" id="pSt">${strict&&played?'이 파트는 이미 재생했습니다 (실전 모드: 1회 재생)':'▶ 재생을 누르면 지시문 → 질문 → 본문 → 질문 다시 듣기 순서로 진행됩니다'}</div>
+      <div class="now" id="pNow"></div>
+      <div class="bar"><i id="pBar"></i></div>
+      <div class="row">
+        <button class="btn" id="pPlay" ${strict&&played?'disabled':''}>▶ 재생</button>
+        ${strict?'':`<button class="btn ghost" id="pStop">■ 정지</button>
+        <button class="btn ghost" id="pPrev">⏮ 이전 구간</button>
+        <button class="btn ghost" id="pNext">구간 건너뛰기 ⏭</button>
+        <button class="btn ghost" id="pBody">본문만 듣기</button>`}
+        ${!strict?`<label style="font-size:13px;display:flex;gap:6px;align-items:center;margin-left:auto"><input type="checkbox" id="showQ" ${S.showQ?'checked':''}> 질문 글자로 보기</label>`:''}
+      </div>
+      <div class="note">${strict?'실전 모드: 파트당 1회만 재생되며 정지·되감기가 없습니다. 답은 재생 중 언제든 고를 수 있습니다.':'연습 모드: 정지·구간 이동·반복 재생 가능'} · 음성은 기기에 설치된 영어 음성을 사용합니다.</div>
+    </div>`;
+    h+=part.qs.map(q=>qHTML(q,false)).join('');
+    if(S.done){
+      h+=`<div class="script"><b>SCRIPT</b> <button class="btn sm" id="pScript" style="margin-left:8px">▶ 스크립트 듣기</button><div style="margin-top:10px">`+
+        part.script.map((l,i)=>`<p class="ln" id="ln${i}"><span class="sp">${l[0]}</span> ${esc(l[1])}</p>`).join('')+'</div></div>';
+    }
+  }
+  if(p.sec==='reading'){
+    const part=EX.reading.find(x=>x.part===p.part);
+    h+=`<div class="dir"><b>READING · PART ${part.part}</b><br>${part.dir}</div>`;
+    h+=`<div class="rsplit"><div class="passage" id="psg"><button class="pToggle" id="pTog">지문 접기</button>${part.title?`<h3>${part.title}</h3>`:''}${part.passage.map(x=>`<p class="${part.letter?'letter':''}">${x}</p>`).join('')}</div><div>${part.qs.map(q=>qHTML(q)).join('')}</div></div>`;
+  }
+  const pages=pagesFor(S.mode);
+  h+=`<div class="row" style="justify-content:space-between;margin:6px 0 30px">
+    <button class="btn" ${S.page===0?'disabled':''} id="prevPage">← 이전</button>
+    ${S.page<pages.length-1?`<button class="btn pri" id="nextPage">다음: ${pages[S.page+1].label} →</button>`:(S.done?'':`<button class="btn pri" onclick="document.getElementById('hdrSubmit').click()">제출하고 채점</button>`)}
+  </div>`;
+  $('#pane').innerHTML=h; bindOpts();
+  const pp=$('#prevPage'); if(pp)pp.onclick=()=>goPage(S.page-1);
+  const np=$('#nextPage'); if(np)np.onclick=()=>goPage(S.page+1);
+  const tg=$('#pTog');if(tg)tg.onclick=()=>{const ps=$('#psg');ps.classList.toggle('min');tg.textContent=ps.classList.contains('min')?'지문 펼치기':'지문 접기';ps.scrollTop=0};
+  if(p.sec==='listening')bindPlayer(EX.listening.find(x=>x.part===p.part));
+}
+
+/* ---------------- 청취 음성 (Web Speech API) ---------------- */
+const audio={playing:false,queue:[],idx:0,timer:null,utt:null,token:0,lineMap:null};
+let VOICES=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)){ $('#vInfo').textContent='⚠ 이 브라우저는 음성 합성을 지원하지 않습니다. 크롬·엣지·사파리 최신 버전을 사용하세요.'; return }
+  VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+  const saved=LS.get('gt_voice',{});
+  const femaleRe=/female|zira|aria|jenny|samantha|karen|moira|tessa|victoria|susan|hazel|libby|sonia|natasha|michelle|ava|allison|serena|fiona|catherine|nicky|joanna|salli|kimberly|emma|google us english|google uk english female/i;
+  const maleRe=/\bmale|david|mark|guy|daniel|alex\b|fred|george|ryan|thomas|christopher|eric|roger|steffan|aaron|arthur|oliver|rishi|tom\b|google uk english male/i;
+  const pick=(re,ex)=>{
+    const us=VOICES.filter(v=>/en[-_]US/i.test(v.lang));
+    return (us.find(v=>re.test(v.name)&&!(ex&&ex.test(v.name)))||VOICES.find(v=>re.test(v.name)&&!(ex&&ex.test(v.name)))||us[0]||VOICES[0]||{}).name||'';
+  };
+  const def={N:pick(femaleRe,/male\b(?!.*female)/i),M:pick(maleRe,/female/i),F:pick(femaleRe,/male\b(?!.*female)/i)};
+  // 해설자는 여성 화자와 다른 음성을 우선
+  const fem=VOICES.filter(v=>femaleRe.test(v.name)); if(fem.length>1&&def.N===def.F)def.N=(fem.find(v=>v.name!==def.F)||{}).name||def.N;
+  ['N','M','F'].forEach(k=>{
+    const s=$('#v'+k); const val=saved[k]&&VOICES.some(v=>v.name===saved[k])?saved[k]:def[k];
+    s.innerHTML=VOICES.length?VOICES.map(v=>`<option value="${esc(v.name)}" ${v.name===val?'selected':''}>${esc(v.name)} (${v.lang})</option>`).join(''):'<option>영어 음성 없음</option>';
+  });
+  if(saved.rate)$('#vRate').value=saved.rate; if(saved.gap)$('#vGap').value=saved.gap;
+  $('#vInfo').textContent=VOICES.length?`영어 음성 ${VOICES.length}개 사용 가능. 남녀 화자를 다른 목소리로 고르면 대화가 더 실전 같습니다.`:'⚠ 영어 음성이 없습니다. 기기 설정에서 영어(미국) 음성을 설치해 주세요.';
+}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=loadVoices}
+['vN','vM','vF','vRate','vGap'].forEach(id=>$('#'+id).onchange=()=>{
+  LS.set('gt_voice',{N:$('#vN').value,M:$('#vM').value,F:$('#vF').value,rate:$('#vRate').value,gap:$('#vGap').value});
+});
+$('#vTest').onclick=()=>{
+  stopAudio();
+  runQueue([{who:'N',text:'This is the narrator.'},{who:'M',text:'Hi, I am the male speaker.'},{who:'F',text:'And I am the female speaker.'}],{});
+};
+function voiceFor(who){const n=$('#v'+who).value;return VOICES.find(v=>v.name===n)}
+function splitSent(t){return t.match(/[^.!?…]+[.!?…]+["”']?|[^.!?…]+$/g).map(s=>s.trim()).filter(Boolean)}
+function buildSeq(part,mode){
+  const gap=+$('#vGap').value; const seq=[];
+  const qRead=(label)=>{seq.push({who:'N',text:label,lab:label});part.qs.forEach(q=>{seq.push({who:'N',text:`Number ${q.n}. ${q.q}`,lab:`질문 ${q.n}`,q:q.n,pause:1.2})})};
+  const body=()=>{part.script.forEach((l,li)=>splitSent(l[1]).forEach((s,si)=>seq.push({who:l[0],text:s,lab:part.kind==='talk'?'본문 (강연)':'본문 (대화)',line:li,pause:si===splitSent(l[1]).length-1?0.35:0.1})))};
+  if(mode==='body'){body();return seq}
+  if(mode==='script'){body();return seq}
+  seq.push({who:'N',text:`Part ${part.part}. `+part.dir,lab:'지시문',pause:1});
+  qRead('Here are the questions.');
+  seq.push({who:'N',text:part.kind==='talk'?'Now listen to the talk.':'Now listen to the conversation.',lab:'본문 시작',pause:1});
+  body();
+  seq.push({who:'N',text:'Now listen to the questions again.',lab:'질문 다시 듣기',pause:1});
+  part.qs.forEach(q=>seq.push({who:'N',text:`Number ${q.n}. ${q.q}`,lab:`질문 ${q.n} — 답을 고르세요`,q:q.n,pause:gap}));
+  seq.push({who:'N',text:`This is the end of Part ${part.part}.`,lab:'파트 종료'});
+  return seq;
+}
+function runQueue(seq,cb){
+  stopAudio();
+  if(!('speechSynthesis' in window)){alert('이 브라우저는 음성 재생을 지원하지 않습니다.');return}
+  audio.queue=seq; audio.idx=cb.start||0; audio.playing=true; audio.cb=cb; const tok=++audio.token;
+  speechSynthesis.cancel();
+  const step=()=>{
+    if(tok!==audio.token)return;
+    if(audio.idx>=audio.queue.length){audio.playing=false;cb.onDone&&cb.onDone();return}
+    const it=audio.queue[audio.idx];
+    cb.onItem&&cb.onItem(it,audio.idx,audio.queue.length);
+    const u=new SpeechSynthesisUtterance(it.text);
+    const v=voiceFor(it.who); if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+    u.rate=+$('#vRate').value; u.pitch=1;
+    let ended=false;
+    const next=()=>{if(ended||tok!==audio.token)return;ended=true;clearTimeout(audio.guard);audio.idx++;audio.timer=setTimeout(step,(it.pause||0.25)*1000)};
+    u.onend=next; u.onerror=next;
+    // onend가 안 오는 브라우저 대비 안전장치
+    audio.guard=setTimeout(next,Math.max(4000,it.text.length*130/u.rate)+1500);
+    audio.utt=u; speechSynthesis.speak(u);
+  };
+  step();
+}
+function stopAudio(){
+  audio.token++; audio.playing=false; clearTimeout(audio.timer); clearTimeout(audio.guard);
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  document.querySelectorAll('.script .ln.cur').forEach(e=>e.classList.remove('cur'));
+}
+function bindPlayer(part){
+  const strict=MODES[S.mode].strictAudio&&!S.done;
+  const ui={
+    onItem:(it,i,n)=>{
+      const st=$('#pSt'),nw=$('#pNow'),bar=$('#pBar'); if(!st)return;
+      st.textContent=`재생 중 · ${i+1}/${n}`; nw.textContent=it.lab||''; bar.style.width=((i+1)/n*100)+'%';
+      document.querySelectorAll('.script .ln.cur').forEach(e=>e.classList.remove('cur'));
+      if(it.line!=null){const ln=document.getElementById('ln'+it.line);if(ln)ln.classList.add('cur')}
+    },
+    onDone:()=>{const st=$('#pSt');if(st){st.textContent=strict?'재생 완료 — 이 파트는 다시 들을 수 없습니다':'재생 완료';$('#pNow').textContent=''}
+      document.querySelectorAll('.script .ln.cur').forEach(e=>e.classList.remove('cur'))}
+  };
+  const play=(mode,start)=>{
+    if(strict){S.played[part.part]=true;save();$('#pPlay').disabled=true}
+    runQueue(buildSeq(part,mode),{...ui,start});
+  };
+  const b=$('#pPlay'); if(b)b.onclick=()=>play('full',0);
+  const s=$('#pStop'); if(s)s.onclick=()=>{stopAudio();$('#pSt').textContent='정지됨'};
+  const bd=$('#pBody'); if(bd)bd.onclick=()=>play('body',0);
+  const jump=d=>{if(!audio.playing&&audio.queue.length===0)return;const q=audio.queue,i=Math.max(0,Math.min(q.length-1,audio.idx+d));
+    // 같은 라벨 구간 단위로 이동
+    let j=i; if(d>0){const lab=q[audio.idx]&&q[audio.idx].lab;while(j<q.length-1&&q[j].lab===lab)j++}
+    else{const lab=q[i].lab;while(j>0&&q[j-1].lab===lab)j--}
+    runQueue(q,{...ui,start:j})};
+  const pv=$('#pPrev'); if(pv)pv.onclick=()=>jump(-1);
+  const nx=$('#pNext'); if(nx)nx.onclick=()=>jump(1);
+  const sq=$('#showQ'); if(sq)sq.onchange=()=>{S.showQ=sq.checked;save();const y=scrollY;renderPage();scrollTo(0,y)};
+  const sc=$('#pScript'); if(sc)sc.onclick=()=>runQueue(buildSeq(part,'script'),ui);
+}
+
+/* ---------------- 채점 ---------------- */
+function finish(){
+  stopAudio(); clearInterval(tick);
+  S.done=true; LS.del('gt_progress');
+  const qs=qsInMode(); const res={};
+  ['grammar','listening','reading'].forEach(s=>{
+    const g=qs.filter(q=>q.sec===s); if(!g.length)return;
+    const c=g.filter(q=>S.ans[q.n]===q.a).length;
+    res[s]={c,n:g.length,pct:Math.round(c/g.length*100)};
+  });
+  const secs=Object.values(res);
+  const total=Math.round(secs.reduce((a,b)=>a+b.pct,0)/secs.length);
+  const used=MODES[S.mode].min*60-Math.max(0,S.left);
+  const d=new Date();
+  const h=LS.get('gt_hist',[]);
+  h.push({date:`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,exam:EX.title,mode:MODES[S.mode].name,
+    g:res.grammar?res.grammar.pct:null,l:res.listening?res.listening.pct:null,r:res.reading?res.reading.pct:null,total,time:fmt(used)});
+  LS.set('gt_hist',h.slice(-100));
+  S.result={res,total};
+  ['#hdrTimer','#hdrSubmit','#hdrQuit'].forEach(s=>$(s).classList.add('hidden'));
+  $('#hdrHome').classList.remove('hidden'); $('#hdrMenu').classList.remove('hidden');
+  S.page=0; renderResult(); renderPage(); window.scrollTo({top:0});
+}
+function renderResult(){
+  const {res,total}=S.result; const nm={grammar:'문법',listening:'청취',reading:'독해'};
+  let h='<div class="scorebox">';
+  ['grammar','listening','reading'].forEach(s=>{if(res[s])h+=`<div class="sc"><b>${res[s].pct}</b><span>${nm[s]} ${res[s].c}/${res[s].n}</span></div>`});
+  h+=`<div class="sc total"><b>${total}</b><span>${Object.keys(res).length>1?'총점 (영역 평균)':'환산 점수'}</span></div></div>`;
+  const ok=total>=65;
+  h+=`<div class="pass" style="color:${ok?'var(--ok)':'var(--ng)'}">${ok?'✔ 7급 기준 65점 이상':'✘ 7급 기준 65점까지 '+(65-total)+'점 부족'}</div>`;
+  h+=`<div class="filter"><button class="btn sm" id="onlyWrong">오답만 보기</button><button class="btn sm" id="retry">같은 모드 다시 풀기</button></div>`;
+  $('#resultTop').innerHTML=h;
+  $('#onlyWrong').onclick=()=>{
+    const wrong=qsInMode().filter(q=>S.ans[q.n]!==q.a).map(q=>q.n);
+    if(!wrong.length){alert('틀린 문항이 없습니다!');return}
+    const first=wrong[0]; goPage(pageOfQ(first),first);
+  };
+  $('#retry').onclick=()=>{$('#examSel').value=EX.id;startExam(S.mode)};
+}
+
+$('#omrBtn').onclick=()=>{$('#omr').classList.toggle('open')};
+document.addEventListener('click',e=>{const o=$('#omr');if(o.classList.contains('open')&&!o.contains(e.target)&&e.target.id!=='omrBtn')o.classList.remove('open')});
+/* ---------------- 시작 ---------------- */
+loadVoices();
+renderHome();
+window.addEventListener('beforeunload',save);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js').catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+</script>
+</body>
+</html>
