@@ -228,7 +228,14 @@ dialog::backdrop{background:rgba(20,30,25,.45)}
 <style>.homeLink{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-right:8px;border-radius:9px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-size:17px;vertical-align:middle}</style>
 <style>
 .tq.gt .stem{margin-bottom:12px}
-.gtch{list-style:none;padding:0;margin:0}.gtch li{margin:0 0 8px;padding-left:1.8em;text-indent:-1.8em}.gtch li b{color:#2f6f4f;margin-right:4px}
+.gtch{display:grid;gap:8px;margin:4px 0 0}
+.gtopt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;font:inherit;font-size:1em;line-height:1.5;color:inherit;background:#fff;border:1px solid #dbe5dd;border-radius:12px;padding:10px 12px;cursor:pointer;transition:background .12s,border-color .12s}
+.gtopt:hover:not(:disabled){border-color:#2f6f4f;background:#f3f8f4}
+.gtopt .L{flex:0 0 auto;font-size:1.15em;line-height:1.3;color:#2f6f4f;font-weight:700}
+.gtopt.sel{border-color:#2f6f4f;background:#e6f2ea;box-shadow:inset 0 0 0 1px #2f6f4f}
+.gtopt.ok{border-color:#2f9a5b;background:#e3f5ea}.gtopt.ok .L{color:#1f7a45}
+.gtopt.bad{border-color:#d9534f;background:#fdeceb}.gtopt.bad .L{color:#c0392b}
+.gtopt:disabled{cursor:default}
 .gthide{color:#8a968d;font-weight:500}
 .gtpsg{position:relative;border:1px solid #dde7df;border-radius:12px;padding:14px 16px 8px;margin:0 0 16px;max-height:46vh;overflow:auto;background:#fbfdfb;font-family:Georgia,"Times New Roman","Noto Serif KR",serif;line-height:1.75}
 .gtpsg.min{max-height:56px;overflow:hidden}
@@ -5989,7 +5996,10 @@ function gtBody(q){
   const showQ = !q.lpart || revealed(q) || (prefs.showQ && session.grade !== "exam");
   h += `<div class="stem">${q.no}. ${showQ ? gtStem(q) : `<span class="gthide">(질문은 음성으로 들려줍니다 · 위 ▶ 재생)</span>`}</div>`;
   if (q.passage && !q.rpart) h += `<div class="box">${fmtPassage(q.passage)}</div>`;
-  h += `<ol class="gtch">${q.choices.map((c,i)=>`<li><b>${CIRCLED[i]}</b> ${q.html?c:esc(c)}</li>`).join("")}</ol>`;
+  const pk = session.picks[q.id], rv = revealed(q), lock = rv || session.finished || session.paused;
+  h += `<div class="gtch">${q.choices.map((c,i)=>{ const n = i+1; let cls = "";
+      if (rv){ if (q.answer.includes(n)) cls = "ok"; else if (pk === n) cls = "bad"; } else if (pk === n) cls = "sel";
+      return `<button class="gtopt ${cls}" ${lock?"disabled":""} onclick="pick(${n})"><span class="L">${CIRCLED[i]}</span><span class="t">${q.html?c:esc(c)}</span></button>`; }).join("")}</div>`;
   if (q.lpart && revealed(q)){
     const P = LPARTS[q.lpart];
     h += `<details class="gtscript"><summary>스크립트 보기</summary>${P.script.map((l,i)=>`<p class="ln" id="ln${i}"><b>${l[0]}</b> ${esc(l[1])}</p>`).join("")}</details>`;
